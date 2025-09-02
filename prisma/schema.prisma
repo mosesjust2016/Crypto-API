@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  wallet       Wallet?
+  transfers    Transfer[]
+  trades       Trade[]
+  cashouts     Cashout[]
+}
+
+model Wallet {
+  id                  Int      @id @default(autoincrement())
+  userId              Int      @unique
+  publicKey           String   @unique
+  encryptedSecretKey  String
+  createdAt           DateTime @default(now())
+  user                User     @relation(fields: [userId], references: [id])
+}
+
+model Transfer {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  toAddress  String
+  amountSol  Decimal  @db.Decimal(20,9)
+  signature  String?
+  status     String   // pending | sent | failed
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id])
+}
+
+model Trade {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  inputMint  String
+  outputMint String
+  amountIn   String   // raw units (string to avoid JS precision issues)
+  amountOut  String?
+  quoteJson  Json
+  swapTxSig  String?
+  status     String   // pending | sent | failed
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id])
+}
+
+model Cashout {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  amountFiat Decimal  @db.Decimal(20,2)
+  currency   String
+  method     String   // e.g., "bank" | "mobile_money"
+  accountRef String
+  status     String   // requested | processing | paid | failed
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id])
+}

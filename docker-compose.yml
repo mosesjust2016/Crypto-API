@@ -1,0 +1,36 @@
+version: "3.9"
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: cryptodb
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppass
+    ports: ["3306:3306"]
+    volumes:
+      - dbdata:/var/lib/mysql
+
+  api:
+    build: .
+    depends_on:
+      - db
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - DATABASE_URL=mysql://appuser:apppass@db:3306/cryptodb
+      - JWT_SECRET=${JWT_SECRET}
+      - KEY_ENCRYPTION_SECRET=${KEY_ENCRYPTION_SECRET}
+      - SOLANA_RPC_URL=${SOLANA_RPC_URL}
+      - JUPITER_BASE=${JUPITER_BASE}
+    ports:
+      - "3000:3000"
+
+  adminer:
+    image: adminer
+    restart: unless-stopped
+    ports: ["8080:8080"]
+
+volumes:
+  dbdata:
